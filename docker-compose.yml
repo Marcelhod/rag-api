@@ -1,27 +1,17 @@
-version: '3.8'
-
 services:
-  db:
-    image: postgres:15
-    environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: rag-api
-    ports:
-      - '5432:5432'
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-
   api:
     build: .
+    image: rag-api:local
     ports:
-      - '8000:8000'
+      - "8000:8000"
+    env_file:
+      - .env
     environment:
-      - DATABASE_URL=postgresql://user:password@db:5432/rag-api
+      # From inside the container, the host's Ollama is not localhost.
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      RAG_DB_DIR: /app/data/lancedb
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    depends_on:
-      - db
-
-volumes:
-  postgres_data:
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
