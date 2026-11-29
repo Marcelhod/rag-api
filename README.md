@@ -3,6 +3,7 @@
 A local-first retrieval-augmented generation service: ingest PDFs and images, retrieve with vector search, generate with a local Ollama model or any OpenAI-compatible API — and get **source citations with page numbers** back with every answer.
 
 [![CI](https://github.com/Marcelhod/rag-api/actions/workflows/ci.yml/badge.svg)](https://github.com/Marcelhod/rag-api/actions/workflows/ci.yml)
+
 ![RAG API answering a question about a CV, with a page-level citation](docs/ui.png)
 ## Why this exists
 
