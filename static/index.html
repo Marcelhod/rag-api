@@ -18,6 +18,8 @@
         .success { color: #03dac6; }
         .error { color: #cf6679; }
         .chat-box { margin-top: 30px; border-top: 1px solid #333; padding-top: 20px; }
+        .sources { font-size: 11px; color: #9aa0a6; margin-top: 8px; border-top: 1px solid #2a2a2a; padding-top: 6px; }
+        .sources b { color: #c9ced3; font-weight: 600; }
         .messages { height: 300px; overflow-y: auto; background: #121212; border: 1px solid #333; border-radius: 6px; padding: 15px; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px; }
         .msg { padding: 10px 15px; border-radius: 8px; max-width: 80%; line-height: 1.4; }
         .msg.user { background: #3700b3; color: white; align-self: flex-end; }
@@ -98,6 +100,10 @@
 </div>
 
 <script>
+    const escapeHtml = (value) => String(value ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/\x27/g, "&#39;");
+
     window.onload = async () => {
         const select = document.getElementById('localModelSelect');
         try {
@@ -245,7 +251,11 @@
             });
             const data = await response.json();
             document.getElementById(loadingId).remove();
-            messages.innerHTML += `<div class="msg bot">${data.answer || data.detail}</div>`;
+            const sources = (data.citations || []).slice(0, 3)
+                .map((cite) => `[p.${cite.page ?? "?"}] ${escapeHtml(cite.source)}`)
+                .join(" · ");
+            const sourcesHtml = sources ? `<div class="sources"><b>Sources:</b> ${sources}</div>` : "";
+            messages.innerHTML += `<div class="msg bot">${escapeHtml(data.answer || data.detail || "No answer")}${sourcesHtml}</div>`;
         } catch (e) {
             document.getElementById(loadingId).remove();
             messages.innerHTML += `<div class="msg bot error">Failed to connect to API.</div>`;
