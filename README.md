@@ -5,6 +5,7 @@ A local-first retrieval-augmented generation service: ingest PDFs and images, re
 [![CI](https://github.com/Marcelhod/rag-api/actions/workflows/ci.yml/badge.svg)](https://github.com/Marcelhod/rag-api/actions/workflows/ci.yml)
 
 ![RAG API answering a question about a CV, with a page-level citation](docs/ui.png)
+
 ## Why this exists
 
 Most "chat with your documents" demos answer questions but cannot tell you *where* the answer came from, silently duplicate chunks when you re-upload a file, and jam the event loop while OCR runs. This one is built around those three failure modes:
