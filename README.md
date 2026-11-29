@@ -3,7 +3,7 @@
 A local-first retrieval-augmented generation service: ingest PDFs and images, retrieve with vector search, generate with a local Ollama model or any OpenAI-compatible API — and get **source citations with page numbers** back with every answer.
 
 [![CI](https://github.com/Marcelhod/rag-api/actions/workflows/ci.yml/badge.svg)](https://github.com/Marcelhod/rag-api/actions/workflows/ci.yml)
-
+![RAG API answering a question about a CV, with a page-level citation](docs/ui.png)
 ## Why this exists
 
 Most "chat with your documents" demos answer questions but cannot tell you *where* the answer came from, silently duplicate chunks when you re-upload a file, and jam the event loop while OCR runs. This one is built around those three failure modes:
@@ -126,15 +126,20 @@ Five questions over a three-page document, one unambiguous fact per page:
 
 <!-- RESULTS:START -->
 Measured on a 3-page synthetic handbook, 5 questions, one fact per page
-(CPU-only, `all-MiniLM-L6-v2`, `top_k=3`):
+(Windows, CPU-only embeddings, `qwen3.5-4b` via Ollama, `top_k=3`):
 
 | Metric | Value |
 |---|---|
 | recall@3 | **1.00** (5/5) |
 | page hit rate (correct page in top-3) | **1.00** (5/5) |
-| retrieval p50 / p95 | **22 ms / 24 ms** |
+| answer accuracy | **1.00** (5/5) |
+| retrieval p50 / p95 | **31 ms / 39 ms** |
+| answer p50 latency | 6.3 s (4B model, no streaming) |
 | cold ingest (3 pages → 3 chunks) | ~8 s (includes model load) |
-| answer accuracy (qwen3.5:4b) | run `--llm` locally |
+
+Caveat: five questions is a smoke test, not a benchmark. It shows the pipeline
+retrieves the right page and grounds the answer; it does not establish
+generalization.
 <!-- RESULTS:END -->
 
 ## Design decisions
