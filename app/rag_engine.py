@@ -26,6 +26,8 @@ DEFAULT_FALLBACK = "qwen3.5:4b"
 TESSERACT_PATH = os.getenv("TESSERACT_CMD", "")
 DB_DIR = os.getenv("RAG_DB_DIR", "./data/lancedb")
 TABLE_NAME = os.getenv("RAG_TABLE_NAME", "rag_table")
+# Columns a usable table must have; anything older is rebuilt on next ingest.
+REQUIRED_COLUMNS = ("source", "page", "chunk_id")
 EMBEDDING_MODEL = os.getenv("RAG_EMBEDDING_MODEL", "all-MiniLM-L6-v2")
 CHUNK_SIZE = int(os.getenv("RAG_CHUNK_SIZE", "1000"))
 CHUNK_OVERLAP = int(os.getenv("RAG_CHUNK_OVERLAP", "100"))
@@ -214,6 +216,14 @@ def _ingest_pages(pages: Iterable[tuple[int, str]], source: str) -> IngestResult
     # Re-ingesting a document replaces its previous rows, so uploads are
     # idempotent instead of duplicating every chunk.
     table = db.open_table(TABLE_NAME)
+    if set(REQUIRED_COLUMNS) - set(table.schema.names):
+        # A table written by an older version lacks the metadata columns
+        # (source/page/chunk_id). It cannot be migrated in place, and the index
+        # is a rebuildable cache, so replace it.
+        db.drop_table(TABLE_NAME)
+        db.create_table(TABLE_NAME, data=rows)
+        return IngestResult(source=source, pages=page_count, chunks=len(rows), replaced=True)
+
     escaped = source.replace("'", "''")
     before = table.count_rows()
     table.delete(f"source = '{escaped}'")

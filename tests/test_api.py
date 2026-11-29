@@ -128,3 +128,21 @@ def test_optimizer_reports_a_real_saving(client, monkeypatch):
     result = rag_engine.optimize_prompt("could you please tell me how many vacation days accrue")
     assert result["optimized_tokens"] < result["original_tokens"]
     assert result["savings_percentage"] > 0
+
+
+def test_legacy_table_without_metadata_is_rebuilt(client, sample_pdf):
+    """A table written by an older version (text+vector only) must not break ingest."""
+    import lancedb
+
+    from app import rag_engine
+
+    db = lancedb.connect(rag_engine.DB_DIR)
+    db.create_table(
+        rag_engine.TABLE_NAME,
+        data=[{"text": "chunk from an older schema", "vector": [0.1] * 32}],
+    )
+
+    response = _upload(client, sample_pdf)
+    assert response.status_code == 200, response.text
+    assert response.json()["replaced"] is True
+    assert response.json()["chunks"] > 0

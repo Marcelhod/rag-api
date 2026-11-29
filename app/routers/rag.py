@@ -115,8 +115,18 @@ def upload_file(file: UploadFile = File(...)) -> IngestOut:
             result = ingest_image_bytes(data, source)
     except RagError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
-    except Exception as exc:  # parsing failures are client-visible
-        raise HTTPException(status_code=422, detail=f"Could not read the file: {exc}") from exc
+    except Exception as exc:
+        message = str(exc)
+        if "tesseract" in message.lower():
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "This file has no text layer, so OCR is required, but Tesseract "
+                    "is not installed. Install it and set TESSERACT_CMD, or run the "
+                    "Docker image which includes it."
+                ),
+            ) from exc
+        raise HTTPException(status_code=422, detail=f"Ingestion failed: {message}") from exc
 
     return IngestOut(
         message=f"Ingested {result.chunks} chunks from {result.pages} page(s).",
